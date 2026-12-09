@@ -1,17 +1,54 @@
+
+
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 import User from "./userModel.js";
 
-dotenv.config();
-const url = process.env.MONGODB_URI;
 
-mongoose.connect(url)
-    .then(() => {
-        console.log('Connected to MongoDB');
-    })
-    .catch((err) => {
-        console.error('MongoDB connection error:', err);
-    });
+dotenv.config();
+
+
+// Reuse the connection between Vercel function invocations.
+let connectionPromise;
+
+
+
+
+export const connectDB = async () => {
+    const url = process.env.MONGODB_URI;
+
+
+    if (!url) {
+        throw new Error("MONGODB_URI is missing.");
+    }
+
+
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+
+
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(url, {
+            serverSelectionTimeoutMS: 10000
+        });
+    }
+
+
+    try {
+        await connectionPromise;
+        console.log("Connected to MongoDB");
+        return mongoose.connection;
+    } finally {
+        connectionPromise = null;
+    }
+};
+
+
+
+
+
+
 
 export const fetch = async (req, res)=>{
     try {
